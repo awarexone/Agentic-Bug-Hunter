@@ -21,6 +21,9 @@ Model selection:
 API keys (env vars):
   ANTHROPIC_API_KEY   — Claude (claude-opus-4-8, claude-sonnet-4-6, etc.)
   OPENAI_API_KEY      — OpenAI (gpt-4o, o1, etc.)
+  OPENAI_BASE_URL     — override the OpenAI endpoint (self-hosted vLLM / LiteLLM /
+                        LocalAI / Ollama "/v1" gateways). OPENAI_API_BASE is
+                        accepted as an alias.
   XAI_API_KEY         — Grok (grok-4.5, grok-4.3, etc.)
   GROQ_API_KEY        — Groq free tier (openai/gpt-oss-20b)
   DEEPSEEK_API_KEY    — DeepSeek (deepseek-v4-flash / deepseek-v4-pro)
@@ -348,9 +351,19 @@ class LLMClient:
             self._http = requests.Session()
             self._http.headers.update({"Authorization": f"Bearer {key}",
                                        "Content-Type": "application/json"})
-            self._api_base   = "https://api.openai.com/v1"
+            # Self-hosted gateways (vLLM, LiteLLM, LocalAI, Ollama's /v1,
+            # Open WebUI, ...) speak the same wire format at a custom base.
+            # Only an explicit env override changes the target; the default
+            # stays api.openai.com so existing configs are untouched.
+            self._api_base = (
+                os.environ.get("OPENAI_BASE_URL", "")
+                or os.environ.get("OPENAI_API_BASE", "")
+                or "https://api.openai.com/v1"
+            ).rstrip("/")
+            self._custom_openai_base = self._api_base != "https://api.openai.com/v1"
             self.available   = True
-            self.description = "OpenAI API"
+            self.description = ("OpenAI-compatible API (self-hosted)"
+                                if self._custom_openai_base else "OpenAI API")
 
         elif provider == "grok":
             key = os.environ.get("XAI_API_KEY", "")
@@ -702,7 +715,11 @@ class LLMClient:
             m = self.GROK_LEGACY_ALIASES.get(m, m)
         elif self.provider == "groq":
             m = self.GROQ_LEGACY_ALIASES.get(m, m)
+        # Some self-hosted routers default to streaming when "stream" is
+        # omitted and answer with SSE chunks, which breaks the plain JSON
+        # parse below. Always ask for a single non-streaming response.
         body = {"model": m, "max_tokens": max_tokens, "temperature": temperature,
+                "stream": False,
                 "messages": [{"role": "system", "content": system},
                              {"role": "user",   "content": user}]}
         if self.provider == "deepseek":
@@ -737,6 +754,8 @@ class LLMClient:
         elif self.provider == "claude":
             return ["claude-opus-4-8", "claude-sonnet-4-6", "claude-haiku-4-5-20251001"]
         elif self.provider == "openai":
+            if getattr(self, "_custom_openai_base", False):
+                return self._openai_compat_list_models()
             return ["gpt-4o", "gpt-4o-mini", "o1", "o3-mini"]
         elif self.provider == "grok":
             return ["grok-4.5", "grok-4.3", "grok-build-0.1"]
@@ -813,6 +832,19 @@ class LLMClient:
         elif self.provider == "litellm":
             return self._litellm_list_models()
         return []
+
+    def _openai_compat_list_models(self) -> list[str]:
+        """Discover models from a self-hosted OpenAI-compatible /models endpoint."""
+        try:
+            r = self._http.get(f"{self._api_base}/models", timeout=30)
+            r.raise_for_status()
+            return [m["id"] for m in r.json().get("data", []) if m.get("id")]
+        except Exception as e:
+            print(
+                f"{YELLOW}[Brain] Could not list models from {self._api_base}: {e}{NC}",
+                file=sys.stderr,
+            )
+            return []
 
     def _antigravity_list_models(self) -> list[str]:
         """List models from `agy models` or fallback to standard Antigravity catalog."""

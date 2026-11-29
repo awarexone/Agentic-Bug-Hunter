@@ -1,0 +1,36 @@
+name: docker
+
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - docker-compose.yml
+      - install.sh
+      - install_tools.sh
+      - pyproject.toml
+      - requirements.txt
+      - bughunter/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: docker build + CLI smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t bughunter:ci .
+
+      - name: CLI smoke test
+        run: docker run --rm bughunter:ci --help

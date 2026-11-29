@@ -1,0 +1,28 @@
+services:
+  bughunter:
+    build:
+      context: .
+      # Optional extras (see README → Docker). Uncomment to bake them in.
+      # args:
+      #   INSTALL_CICD_SCANNER: "1"
+      #   INSTALL_CREDENTIAL_ATTACK: "1"
+    image: bughunter:latest
+    # Every provider/model/credential setting comes from .env, so this file
+    # stays free of keys and private endpoints. Two common custom-endpoint
+    # shapes are:
+    #   BRAIN_PROVIDER=openai    + OPENAI_BASE_URL=https://gateway.example/v1
+    #   BRAIN_PROVIDER=requesty  + REQUESTY_BASE_URL=https://gateway.example/v1
+    env_file:
+      - .env
+    environment:
+      BUGHUNTER_HOME: /data
+    volumes:
+      # Findings, recon output and hunt memory.
+      - ./data:/data
+      # ~/.bughunter config (provider/model, API keys saved by setup).
+      - bughunter-config:/home/bughunter/.bughunter
+    stdin_open: true
+    tty: true
+
+volumes:
+  bughunter-config:
