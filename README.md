@@ -875,8 +875,6 @@ git push origin feature/your-contribution
 <p align="center">
   <a href="https://github.com/shuvonsec">GitHub</a>
   ·
-  <a href="https://x.com/awarexone">Twitter</a>
-  ·
   <a href="mailto:hello@awarexone.com">hello@awarexone.com</a> · <a href="mailto:shuvon@awarexone.com">shuvon@awarexone.com</a><br>
   <b>Built by bug hunters, for bug hunters.</b><br>
   <sub>MIT License · For authorized security testing only. Always test within an approved bug bounty program scope.</sub>
@@ -891,7 +889,6 @@ git push origin feature/your-contribution
   <br/>
   <sub>
     <a href="https://awarexone.com">Website</a> ·
-    <a href="https://x.com/awarexone">X / Twitter</a> ·
     <a href="https://github.com/Awarexone">GitHub</a>
   </sub>
 </p>
