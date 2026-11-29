@@ -13,6 +13,7 @@ Providers (auto-detected, first available wins):
                     get key: https://platform.deepseek.com
   PAID:  claude   — set ANTHROPIC_API_KEY
          openai   — set OPENAI_API_KEY
+                    custom endpoint: OPENAI_BASE_URL=http://host:port/v1
          grok     — set XAI_API_KEY
          openrouter — multi-model gateway, set OPENROUTER_API_KEY
                     get key: https://openrouter.ai/keys
@@ -356,6 +357,15 @@ def cmd_setup(args):
             info(f"Using existing {env_var} from environment")
         else:
             warn(f"No {env_var} set — provider may not work")
+
+        if provider == "openai":
+            base = (os.environ.get("OPENAI_BASE_URL", "")
+                    or os.environ.get("OPENAI_API_BASE", ""))
+            if base:
+                info(f"Using OpenAI-compatible endpoint: {base}")
+            else:
+                print(f"  {YELLOW}Custom endpoint?{NC} "
+                      "export OPENAI_BASE_URL=https://your-gateway/v1")
 
     # Test connection
     info("Testing connection...")

@@ -605,6 +605,115 @@ echo 'export CHAOS_API_KEY="your-key"' >> ~/.zshrc
 
 ---
 
+## Docker
+
+The official image is a multi-stage build: Go scanners are compiled in a
+`golang` builder and copied into a slim Debian runtime, so the final image
+carries no Go toolchain or build cache. It runs as non-root user `bughunter`
+(uid 10001) and stores findings/recon/hunt-memory in the `/data` volume.
+
+### Build
+
+```bash
+docker build -t bughunter .
+```
+
+Pinned Go tools: subfinder, httpx, nuclei, katana, amass, ffuf, gau, dalfox,
+subjack and sisakulint. `gau`, `dalfox` and `subjack` match the tags in
+`install_tools.sh`; the Homebrew-provisioned scanners are pinned to release
+tags here so builds stay reproducible. `nmap`, `jq`, `curl` and Python come
+from apt.
+
+Optional extras are build args, off by default:
+
+```bash
+# cicd_scanner wrapper (the sisakulint binary is already in the base image)
+docker build --build-arg INSTALL_CICD_SCANNER=1 -t bughunter:cicd .
+
+# credential-attack tools (hashcat, pipx tools, kerbrute, wordlist repos,
+# hashcat rules) — adds roughly 500 MB
+docker build --build-arg INSTALL_CREDENTIAL_ATTACK=1 -t bughunter:cred .
+```
+
+### Run
+
+```bash
+mkdir -p data
+docker run --rm -it \
+  -v "$PWD/data:/data" \
+  -e BRAIN_PROVIDER=openai \
+  -e BRAIN_MODEL=gpt-4o \
+  -e OPENAI_API_KEY="$OPENAI_API_KEY" \
+  bughunter recon target.com
+```
+
+The entrypoint is `bughunter`, so `docker run --rm bughunter --help` and
+`docker run --rm bughunter providers` both work. No API key is baked into the
+image — always pass credentials with `-e`.
+
+### Custom OpenAI-compatible endpoint
+
+With `BRAIN_PROVIDER=openai`, set `OPENAI_BASE_URL` to any service that exposes
+an OpenAI-style `/v1` API (vLLM, LiteLLM, LocalAI, Ollama's `/v1`, a private
+router):
+
+```bash
+docker run --rm -it \
+  -v "$PWD/data:/data" \
+  -e BRAIN_PROVIDER=openai \
+  -e BRAIN_MODEL=your-model-name \
+  -e OPENAI_API_KEY=replace-with-your-key \
+  -e OPENAI_BASE_URL=https://llm.example.internal/v1 \
+  bughunter recon target.com
+```
+
+Use the exact model id the gateway exposes. Some private routers are configured
+through the Requesty-compatible path instead — same OpenAI wire format, just a
+different provider name:
+
+```bash
+docker run --rm -it \
+  -v "$PWD/data:/data" \
+  -e BRAIN_PROVIDER=requesty \
+  -e BRAIN_MODEL=your-model-name \
+  -e REQUESTY_API_KEY=replace-with-your-key \
+  -e REQUESTY_BASE_URL=https://llm.example.internal/v1 \
+  bughunter recon target.com
+```
+
+`OPENAI_API_BASE` is accepted as an alias for `OPENAI_BASE_URL`. The same
+variables work for a non-Docker install:
+`OPENAI_BASE_URL=... BRAIN_PROVIDER=openai bughunter`.
+
+### Persist `~/.bughunter` config
+
+The `/data` volume only holds hunt output. Provider/model/key config saved by
+`bughunter setup` lives in `~/.bughunter`, so mount that too:
+
+```bash
+docker volume create bughunter-config
+docker run --rm -it \
+  -v "$PWD/data:/data" \
+  -v bughunter-config:/home/bughunter/.bughunter \
+  bughunter setup
+```
+
+Or bind-mount an existing host config: `-v "$HOME/.bughunter:/home/bughunter/.bughunter"`.
+
+### docker compose
+
+```bash
+cp .env.example .env     # set BRAIN_PROVIDER / BRAIN_MODEL / API key
+mkdir -p data
+docker compose run --rm bughunter recon target.com
+```
+
+`.env` passes the provider settings, `./data` maps to `/data`, and the
+`bughunter-config` named volume persists `~/.bughunter`. Uncomment the build
+args in `docker-compose.yml` to include the optional extras.
+
+---
+
 ## Rules
 
 Seven rules run every session, no exceptions:

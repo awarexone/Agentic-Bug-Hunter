@@ -1,0 +1,46 @@
+# VCS / editor
+.git
+.gitignore
+.github
+.claude
+.claude-plugin
+
+# Heavy non-runtime content
+assets
+demo
+docs
+site
+tests
+web3
+netflix-privacy-analysis
+skills
+commands
+rules
+scripts
+hooks
+wordlists
+
+# Local state and secrets
+.env
+.env.*
+config.json
+*.burp
+data
+findings
+recon
+reports
+hunt-memory
+.private
+secrets.txt
+*.log
+
+# Python / build artifacts
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+.venv
+venv
+dist
+build
+.DS_Store
