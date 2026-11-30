@@ -1397,6 +1397,46 @@ Keep it under 80 words total."""
                 paths.add(cleaned)
         return paths
 
+    # Claim classes a report may assert, and the evidence wording that backs each.
+    # URL/path grounding alone lets a real URL carry an invented impact; a claimed
+    # class must also appear in evidence attached to one of the section's own anchors.
+    _CLAIM_CLASSES = {
+        "rce": (r"\b(rce|remote code execution|command execution|code execution)\b",
+                r"\b(rce|remote code|command exec|code exec|uid=)"),
+        "sqli": (r"\b(sql ?injection|sqli)\b",
+                 r"\b(sqli|sql ?injection|sqlmap|injectable)\b"),
+        "idor": (r"\b(idor|insecure direct object)\b", r"\b(idor|direct object)\b"),
+        "cors": (r"\bcors\b", r"\bcors\b|access-control-allow"),
+        "auth_bypass": (r"\b(auth(entication)? bypass|403 bypass|unauthenticated access)\b",
+                        r"\b(auth|403|unauth)"),
+        "cve": (r"\bcve-\d{4}-\d{4,}\b", r"\bcve-\d{4}-\d{4,}\b|\bnuclei\b"),
+    }
+
+    @classmethod
+    def _claim_classes_in(cls, text: str) -> set[str]:
+        return {name for name, (claim_re, _) in cls._CLAIM_CLASSES.items()
+                if re.search(claim_re, text or "", re.I)}
+
+    @classmethod
+    def _claims_supported(cls, section: str, evidence_text: str) -> bool:
+        claimed = cls._claim_classes_in(section)
+        if not claimed:
+            return True
+        anchors = set(cls._extract_urls(section)) | cls._extract_report_paths(section)
+        units: list[str] = []
+        heading = ""
+        for line in (evidence_text or "").splitlines():
+            if line.startswith("## "):
+                heading = line
+                continue
+            units.append(f"{heading}\n{line}")
+        for name in claimed:
+            ev_re = cls._CLAIM_CLASSES[name][1]
+            pool = [u for u in units if any(a in u for a in anchors)] if anchors else units
+            if not any(re.search(ev_re, u, re.I) for u in pool):
+                return False
+        return True
+
     def _ground_report_output(self, report_text: str, evidence_text: str) -> str:
         raw = (report_text or "").strip()
         if not raw or raw == "NO_REPORTS":
@@ -1418,6 +1458,8 @@ Keep it under 80 words total."""
                 return "NO_REPORTS"
             if section_paths and not any(path in allowed_paths for path in section_paths):
                 return "NO_REPORTS"
+            if not self._claims_supported(raw, evidence_text):
+                return "NO_REPORTS"
             return raw
 
         kept_sections: list[str] = []
@@ -1430,6 +1472,8 @@ Keep it under 80 words total."""
             if section_urls and not section_urls.issubset(allowed_urls):
                 continue
             if section_paths and not any(path in allowed_paths for path in section_paths):
+                continue
+            if not self._claims_supported(section, evidence_text):
                 continue
             kept_sections.append(section)
 
