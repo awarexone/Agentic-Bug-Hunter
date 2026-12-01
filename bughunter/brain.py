@@ -1408,7 +1408,7 @@ Keep it under 80 words total."""
         "idor": (r"\b(idor|insecure direct object)\b", r"\b(idor|direct object)\b"),
         "cors": (r"\bcors\b", r"\bcors\b|access-control-allow"),
         "auth_bypass": (r"\b(auth(entication)? bypass|403 bypass|unauthenticated access)\b",
-                        r"\b(auth|403|unauth)"),
+                        r"\bbypass|\b40[13]\b[^\n]{0,40}(->|\u2192|=>|\bto\b)\s*200\b"),
         "cve": (r"\bcve-\d{4}-\d{4,}\b", r"\bcve-\d{4}-\d{4,}\b|\bnuclei\b"),
     }
 
@@ -1433,9 +1433,29 @@ Keep it under 80 words total."""
         for name in claimed:
             ev_re = cls._CLAIM_CLASSES[name][1]
             pool = [u for u in units if any(a in u for a in anchors)] if anchors else units
-            if not any(re.search(ev_re, u, re.I) for u in pool):
+            if not any(cls._evidence_supports(ev_re, u) for u in pool):
                 return False
         return True
+
+    _NEG_BEFORE = re.compile(
+        r"(\b(no|not|non|never|without|cannot|unable|failed|neither|nor)\b|n't|"
+        r"\b(false[- ]positive|ruled out|rejected|safe from)\b)[^.;\n]{0,40}$", re.I)
+    _NEG_AFTER = re.compile(
+        r"^[\s\w-]{0,12}?(\bnot\b|n't|\bunconfirmed\b|\bfalse[- ]positive\b|\bruled out\b|\bfailed\b)",
+        re.I)
+
+    @classmethod
+    def _evidence_supports(cls, ev_re: str, unit: str) -> bool:
+        """True if some match of ev_re on the evidence line is not negated on that line."""
+        heading, _, line = unit.partition("\n")
+        for text in (heading, line):
+            for m in re.finditer(ev_re, text, re.I):
+                before = text[max(0, m.start() - 60):m.start()]
+                after = text[m.end():m.end() + 30]
+                if cls._NEG_BEFORE.search(before) or cls._NEG_AFTER.search(after):
+                    continue
+                return True
+        return False
 
     def _ground_report_output(self, report_text: str, evidence_text: str) -> str:
         raw = (report_text or "").strip()
