@@ -23,6 +23,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import sys
@@ -120,9 +121,9 @@ def _send(url: str, extra_headers: dict[str, str] | None, timeout: int) -> dict[
             return dict(resp.headers.items())
     except urllib.error.HTTPError as e:
         return dict(e.headers.items()) if e.headers else {}
-    except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError):
-        # ValueError: urllib refuses raw \r\n in URL — that's the lib protecting
-        # us; the encoded variants still go out.
+    except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError, http.client.InvalidURL):
+        # ValueError / InvalidURL: urllib/http.client refuses raw \r\n in URL — that's
+        # the lib protecting us; the encoded variants still go out.
         return {}
 
 
