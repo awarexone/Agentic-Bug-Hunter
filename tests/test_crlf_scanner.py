@@ -1,12 +1,15 @@
 """Tests for tools/crlf_scanner.py — payloads, detection, host-header sets."""
 
+import http.client
 import os
 import sys
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tools.crlf_scanner import (
     CANARY,
+    _send,
     crlf_payloads,
     detect_injection,
     host_header_payloads,
@@ -48,3 +51,8 @@ def test_host_header_payloads_include_forwarding_variants():
     assert ("Host",) in keys
     assert any("X-Forwarded-Host" in s for s in sets)
     assert any("Forwarded" in s for s in sets)
+
+
+def test_send_returns_empty_on_invalid_url():
+    with patch("tools.crlf_scanner.safe_urlopen", side_effect=http.client.InvalidURL("URL can't contain control characters.")):
+        assert _send("https://target.com/\r\nSet-Cookie: x=1", None, 5) == {}
