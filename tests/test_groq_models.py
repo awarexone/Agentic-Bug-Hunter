@@ -65,6 +65,32 @@ def test_groq_advertised_list_has_no_dead_defaults():
     assert "gemma2-9b-it" not in models
 
 
+def test_groq_advertised_list_never_offers_a_remapped_id():
+    """list_models() must not advertise any id GROQ_LEGACY_ALIASES remaps.
+
+    Every key in the alias map is a retired model that _chat_openai_compat
+    silently rewrites to a gpt-oss id. Offering one of those as a choice is a
+    lie: the client would send a different model than the user picked (and it
+    put the dead llama-3.x ids back in front of users, as in #187). The two
+    sources must agree, so the advertised list and the retired-id set may never
+    intersect.
+    """
+    brain = load_brain_module()
+    client = brain.LLMClient.__new__(brain.LLMClient)
+    client.provider = "groq"
+    client._ollama = None
+    advertised = set(client.list_models())
+    retired = set(brain.LLMClient.GROQ_LEGACY_ALIASES)
+    assert advertised.isdisjoint(retired), (
+        "list_models() advertises retired Groq ids: "
+        f"{sorted(advertised & retired)}"
+    )
+    # Pin the free-tier-shutdown llama ids explicitly — DECOMMISSIONED above
+    # omits them, so without this they could silently return to the list.
+    assert "llama-3.3-70b-versatile" not in advertised
+    assert "llama-3.1-8b-instant" not in advertised
+
+
 def test_groq_base_url_unchanged(monkeypatch):
     """The 404 was a dead model, not a bad path — keep the canonical base."""
     import sys
