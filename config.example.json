@@ -16,7 +16,7 @@
   },
   "_brain_providers": {
     "ollama":      "OLLAMA_HOST=http://localhost:11434  (free, local)",
-    "groq":        "GROQ_API_KEY=...  (free tier — llama-3.3-70b)",
+    "groq":        "GROQ_API_KEY=...  (free tier — openai/gpt-oss-20b)",
     "deepseek":    "DEEPSEEK_API_KEY=...  (very cheap — deepseek-v4-flash / deepseek-v4-pro)",
     "cerebras":    "CEREBRAS_API_KEY=...  (fastest cloud inference — llama3.3-70b)",
     "antigravity": "bughunter login  (Google OAuth — Gemini AI Pro, no API key needed)",

@@ -741,10 +741,12 @@ class LLMClient:
         elif self.provider == "grok":
             return ["grok-4.5", "grok-4.3", "grok-build-0.1"]
         elif self.provider == "groq":
-            # Current Groq production catalog (2026-09). The older llama-3.x /
-            # mixtral / gemma ids were decommissioned — see GROQ_LEGACY_ALIASES.
-            return ["openai/gpt-oss-20b", "openai/gpt-oss-120b",
-                    "llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+            # Current Groq production catalog. Only advertise ids a user can
+            # actually run: every key in GROQ_LEGACY_ALIASES is a retired id
+            # that _chat_openai_compat silently remaps, so listing one here
+            # would offer a model the client never really uses (and hand the
+            # exact dead llama-3.x ids back to users — the root of #187).
+            return ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]
         elif self.provider == "deepseek":
             return ["deepseek-v4-flash", "deepseek-v4-pro"]
         elif self.provider in ("antigravity", "agy", "gemini-oauth", "google-oauth"):
