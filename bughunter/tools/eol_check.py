@@ -96,6 +96,17 @@ def fetch_product(product: str) -> list[dict[str, Any]]:
         return []
 
 
+def _starts_with_component(version: str, prefix: str) -> bool:
+    """True if version starts with prefix on a component boundary.
+
+    "7.4" and "7-fpm" start with "7", but "17.2" does not start with "1".
+    """
+    if not prefix or not version.startswith(prefix):
+        return False
+    rest = version[len(prefix):]
+    return not rest[:1].isdigit()
+
+
 def find_release(cycles: list[dict[str, Any]], version: str) -> dict[str, Any] | None:
     """Find the best matching release cycle for a version string."""
     if not cycles:
@@ -106,17 +117,15 @@ def find_release(cycles: list[dict[str, Any]], version: str) -> dict[str, Any] |
         if str(cycle.get("cycle", "")) == version:
             return cycle
 
-    # Try prefix match (e.g. "7.4" matches cycle "7")
+    # Try prefix match (e.g. "7.4" matches cycle "7", "17.2" does not match "1")
     for cycle in cycles:
-        cycle_name = str(cycle.get("cycle", ""))
-        if version.startswith(cycle_name) and cycle_name:
+        if _starts_with_component(version, str(cycle.get("cycle", ""))):
             return cycle
 
     # Fallback: return latest release for the major version
-    major = version.split(".")[0]
     for cycle in cycles:
-        cycle_name = str(cycle.get("cycle", ""))
-        if cycle_name.startswith(major):
+        major = str(cycle.get("cycle", "")).split(".")[0]
+        if _starts_with_component(version, major):
             return cycle
 
     return None
