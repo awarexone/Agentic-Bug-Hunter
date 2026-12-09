@@ -119,6 +119,12 @@ def test_build_raw_request_shape():
     assert "Host: api.acme.com" in raw
 
 
+def test_build_raw_request_keeps_path_params():
+    ex = _ex(url="https://api.acme.com/app/profile;jsessionid=ABC123?x=1")
+    raw = pb.build_raw_request(ex, redact=True)
+    assert raw.splitlines()[0] == "GET /app/profile;jsessionid=ABC123?x=1 HTTP/1.1"
+
+
 def test_build_raw_response_truncation_note():
     big = "A" * (pb.MAX_BODY_BYTES + 100)
     ex = _ex(response_body=big, response_body_bytes=big.encode())
