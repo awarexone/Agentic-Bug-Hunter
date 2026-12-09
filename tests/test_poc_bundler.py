@@ -102,6 +102,12 @@ def test_build_curl_get_omits_dash_x():
     assert "-X GET" not in pb.build_curl(_ex(), redact=True)
 
 
+def test_build_curl_get_with_body_keeps_method():
+    sh = pb.build_curl(_ex(request_body='{"q":1}'), redact=True)
+    assert "--data-raw" in sh
+    assert "-X GET" in sh  # without it curl would send POST
+
+
 def test_curl_single_quote_escaping():
     ex = _ex(request_headers=[("X-Note", "it's a test")])
     sh = pb.build_curl(ex, redact=True)

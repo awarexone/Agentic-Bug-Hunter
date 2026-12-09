@@ -220,7 +220,8 @@ def build_curl(ex: Exchange, redact: bool) -> str:
             header_flags.append("-H " + _sh_squote(f"{name}: {value}"))
 
     parts = ["curl -i -sS"]
-    if ex.method != "GET":
+    # --data-raw alone makes curl send POST, so keep -X for a GET with a body.
+    if ex.method != "GET" or ex.request_body:
         parts.append("-X " + ex.method)
     parts += header_flags
     if ex.request_body:
