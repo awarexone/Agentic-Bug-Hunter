@@ -50,7 +50,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO not in sys.path:
@@ -171,7 +171,9 @@ def display_headers(headers: list[tuple[str, str]], redact: bool) -> list[tuple[
 
 
 def build_raw_request(ex: Exchange, redact: bool) -> str:
-    parsed = urlparse(ex.url)
+    # urlsplit, not urlparse: urlparse moves ";params" off the last path
+    # segment, so /profile;jsessionid=X would be written as /profile.
+    parsed = urlsplit(ex.url)
     target = parsed.path or "/"
     if parsed.query:
         target += "?" + parsed.query
