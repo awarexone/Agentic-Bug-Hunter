@@ -74,3 +74,11 @@ def test_email_key_redacted_prose_email_kept():
     assert redact_obj({"email": "ada@example.com"})["email"] == "[REDACTED]"
     prose = "user ada@example.com was returned by the IDOR endpoint"
     assert redact_text(prose) == prose
+
+
+def test_bearer_word_boundary_no_cross_line_and_base64():
+    assert redact_text("pallbearer entered the room") == "pallbearer entered the room"
+    multiline = "Bearer \nContent-Type: application/json"
+    assert redact_text(multiline) == multiline
+    b64_token = "Bearer abc+/def=="
+    assert redact_text(b64_token) == "Bearer [REDACTED]"
