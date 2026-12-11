@@ -110,7 +110,7 @@ _PATTERNS: list[tuple[re.Pattern, Any]] = [
     (re.compile(r"(?i)(authorization\s*:\s*basic)\s+[A-Za-z0-9+/=]+"),
      lambda m: f"{m.group(1)} {PLACEHOLDER}"),
     # Authorization: Bearer <token> / bare "bearer <token>".
-    (re.compile(r"(?i)bearer\s+[A-Za-z0-9._\-]+"), f"Bearer {PLACEHOLDER}"),
+    (re.compile(r"(?i)\bbearer[ \t]+[A-Za-z0-9._\-+/=]+"), f"Bearer {PLACEHOLDER}"),
     # Cookie: / Set-Cookie: header lines (whole value).
     (re.compile(r"(?i)(set-cookie|cookie)\s*:\s*[^\r\n]+"),
      lambda m: f"{m.group(1)}: {PLACEHOLDER}"),
