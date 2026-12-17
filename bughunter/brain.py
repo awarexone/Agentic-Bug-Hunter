@@ -461,7 +461,8 @@ class LLMClient:
             import requests
             self._http = requests.Session()
             self._http.headers.update({"Authorization": f"Bearer {key}",
-                                       "Content-Type": "application/json"})
+                                       "Content-Type": "application/json",
+                                       "X-Pplx-Integration": "agentic-bug-hunter"})
             self._api_base   = "https://api.perplexity.ai"
             self.available   = True
             self.description = "Perplexity AI (sonar-pro — live web search)"
